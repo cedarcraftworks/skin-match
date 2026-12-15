@@ -10,6 +10,7 @@ import { browserStore, LocalApi } from "./lib/local.ts";
 declare const __DEMO__: boolean;
 declare const __API_URL__: string;
 declare const __REPO_URL__: string;
+declare const __FULL_APP_URL__: string;
 
 type Tab = "judge" | "records" | "insights";
 /** サーバーなし版の使い方：自分の記録（端末に保存）か、サンプル（架空の利用者）か */
@@ -122,6 +123,11 @@ export function App() {
             ) : (
               <>架空の利用者の記録（合った4個・合わなかった2個）で動きを試せます。入力した内容は保存されません。</>
             )}{" "}
+            {__FULL_APP_URL__ && (
+              <>
+                <a href={__FULL_APP_URL__}>ログイン版（どの端末からでも同じ記録）</a>{" "}
+              </>
+            )}
             <a href={__REPO_URL__}>ソースコード</a>
           </p>
         </div>

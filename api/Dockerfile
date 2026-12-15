@@ -8,6 +8,8 @@ RUN mvn -q -B package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /src/target/api-1.0.0.jar app.jar
+# 小さいメモリ（無料プランの 512MB など）でも、コンテナの上限に合わせてヒープを決める
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70"
 USER nobody
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

@@ -1,0 +1,32 @@
+# ${API_UPSTREAM} と ${PORT} は、起動時に nginx の公式イメージが環境変数で置き換える
+server {
+    listen ${PORT};
+    root /usr/share/nginx/html;
+
+    # 中継先の名前解決は起動後に行う（API が後から起動しても nginx が落ちないように）。
+    # NGINX_LOCAL_RESOLVERS は、コンテナの /etc/resolv.conf から公式イメージが設定する
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+    set $api_upstream ${API_UPSTREAM};
+
+    location /api/ {
+        proxy_pass $api_upstream;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        # ブラウザから見ると画面と API は同じオリジン。Host を中継先に書き換えるので、
+        # Origin をそのまま渡すと API 側の CORS が「別のオリジン」と判断して 403 を返す。
+        # 認証は Authorization ヘッダーのトークンで行う（Cookie を使わない）ため、外しても CSRF の心配はない
+        proxy_set_header Origin "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 無料のホスティングでは API が眠っていて、起きるまで時間がかかることがある
+        proxy_read_timeout 90s;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=3600";
+    }
+}
