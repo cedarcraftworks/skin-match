@@ -7,7 +7,10 @@
 
 A web app that compares a candidate product's full ingredient list (Japanese labeling) against the products **you** recorded as "worked for my skin" or "didn't", and explains what they have in common — with the evidence, never a verdict.
 
-**[▶ Open the demo](https://cedarcraftworks.github.io/skin-match/)** — no sign-up; it runs on a fictional user's records.
+**[▶ Open the app](https://cedarcraftworks.github.io/skin-match/)** — no sign-up, works on phones.
+
+- **My records**: starts empty; your records are saved only in that device's browser (nothing is sent to a server). Export and import a backup to move them to another device.
+- **Try the sample**: explore with a fictional user's records. Nothing entered there is saved or mixed with your own records.
 
 ## The problem
 
@@ -36,7 +39,7 @@ Spelling variants in Japanese labels (e.g. 精製水 → 水, ヒアルロン酸
 
 | Part | Stack | Role |
 | --- | --- | --- |
-| [web/](web) | TypeScript, React, esbuild | UI; the demo also judges in the browser |
+| [web/](web) | TypeScript, React, esbuild | UI; the serverless version also stores records and judges in the browser |
 | [api/](api) | Java 21, Spring Boot 3, Flyway, PostgreSQL | Auth, products and usage records, forwards the owner's records to the analyzer |
 | [analyzer/](analyzer) | Python 3.12, FastAPI | Ingredient parsing/normalization and judging |
 | [contract/](contract) | JSON | Alias dictionary and test cases that both Python and TypeScript must pass |
@@ -44,7 +47,7 @@ Spelling variants in Japanese labels (e.g. 精製水 → 水, ヒアルロン酸
 ## Run and test
 
 ```bash
-cd web && npm install && npm run dev          # demo UI only
+cd web && npm install && npm run dev          # serverless version (records saved in the browser)
 docker compose up --build                      # PostgreSQL + analyzer + API
 cd analyzer && pytest                          # Python
 cd api && mvn verify                           # Java (needs PostgreSQL)
@@ -55,7 +58,7 @@ All three run on every push in GitHub Actions.
 
 ## Disclaimer
 
-This app shows patterns in your own records and does not guarantee that a product suits your skin. See a dermatologist for skin symptoms. All product names in the demo are fictional.
+This app shows patterns in your own records and does not guarantee that a product suits your skin. See a dermatologist for skin symptoms. All product names in the sample are fictional. Records are lost if you clear the browser's data, so export a backup now and then.
 
 ## License
 
