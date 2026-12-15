@@ -44,17 +44,27 @@ Spelling variants in Japanese labels (e.g. 精製水 → 水, ヒアルロン酸
 | [analyzer/](analyzer) | Python 3.12, FastAPI | Ingredient parsing/normalization and judging |
 | [contract/](contract) | JSON | Alias dictionary and test cases that both Python and TypeScript must pass |
 
+## Two ways to use it
+
+| | Serverless | Full stack (sign-in) |
+| --- | --- | --- |
+| Open | [the public page](https://cedarcraftworks.github.io/skin-match/) | `docker compose up --build` → http://localhost:3000 ([deploying online](docs/deploy.md)) |
+| Records live in | that device's browser | PostgreSQL, readable only by the signed-in owner |
+| Judging | TypeScript in the browser | Python service |
+
+In the full stack, nginx serves the UI and proxies `/api/` to the Java API, so both share one origin and no CORS setup is needed. `render.yaml` deploys all four parts to Render.
+
 ## Run and test
 
 ```bash
+docker compose up --build                      # full stack: http://localhost:3000
 cd web && npm install && npm run dev          # serverless version (records saved in the browser)
-docker compose up --build                      # PostgreSQL + analyzer + API
 cd analyzer && pytest                          # Python
 cd api && mvn verify                           # Java (needs PostgreSQL)
 cd web && npm test && npm run typecheck        # TypeScript
 ```
 
-All three run on every push in GitHub Actions.
+All of these run on every push in GitHub Actions, plus an end-to-end browser test that starts the full stack with Docker and signs up, records, judges, and signs back in.
 
 ## Disclaimer
 

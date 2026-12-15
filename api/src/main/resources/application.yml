@@ -2,7 +2,8 @@ spring:
   application:
     name: skin-match-api
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/skin_match}
+    # DATABASE_URL を渡さないときは、ホスト名などの部品から組み立てる（Render はこちらで渡す）
+    url: ${DATABASE_URL:jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:skin_match}}
     username: ${DATABASE_USER:skin_match}
     password: ${DATABASE_PASSWORD:skin_match}
   jackson:

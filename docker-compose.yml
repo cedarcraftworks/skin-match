@@ -1,4 +1,5 @@
-# 3つのサービスとデータベースをまとめて起動する: docker compose up --build
+# フル構成（ログイン版）をまとめて起動する: docker compose up --build
+# 起動したら http://localhost:3000 を開く（API の仕様書は http://localhost:8080/swagger-ui.html）
 services:
   db:
     image: postgres:16
@@ -21,8 +22,17 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/skin_match
       ANALYZER_URL: http://analyzer:8000
+      # 画面は nginx 経由の同じオリジンで配るので、開発用サーバー（npm run dev:api）の分だけ許可する
       ALLOWED_ORIGINS: http://localhost:5173
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }
       analyzer: { condition: service_started }
+
+  web:
+    build: { context: ., dockerfile: web/Dockerfile }
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports: ["3000:80"]
+    depends_on:
+      api: { condition: service_started }

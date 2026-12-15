@@ -30,6 +30,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build:demo
+        env:
+          # フル構成をネット公開したら、リポジトリの変数 FULL_APP_URL に URL を入れると案内が出る
+          FULL_APP_URL: ${{ vars.FULL_APP_URL }}
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3

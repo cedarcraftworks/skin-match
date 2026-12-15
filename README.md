@@ -7,7 +7,7 @@
 
 自分が「肌に合った／合わなかった」と記録した化粧品の全成分をもとに、**次に試す候補の共通点と注意点を、根拠付きで示す**Webアプリです。
 
-**[▶ アプリを開く](https://cedarcraftworks.github.io/skin-match/)**（登録不要・スマホ対応）
+**[▶ アプリを開く](https://cedarcraftworks.github.io/skin-match/)**（登録不要・スマホ対応。ログインして使うフル構成もあります → [2つの使い方](#2つの使い方)）
 
 - **自分の記録**：初めて開くと空の状態から始まり、登録した記録はその端末のブラウザにだけ保存されます（サーバーには送りません）。バックアップの書き出し・読み込みで、別の端末にも移せます。
 - **サンプルで試す**：架空の利用者の記録（合った4個・合わなかった2個）で、記録なしに動きを確かめられます。サンプルで入力した内容は保存されず、自分の記録とも混ざりません。
@@ -70,16 +70,24 @@ flowchart LR
 
 **なぜ3つの言語に分けたか**：ログインと保存は堅さが大事なので Java、文字の整理と集計は Python が書きやすく、画面は型で入力ミスを防げる TypeScript を選びました。判定の規則は Python と TypeScript の両方にあり、[contract/cases.json](contract/cases.json) の同じケースを両方のテストで通すことで、2つがずれないようにしています。
 
-## 動かし方
+## 2つの使い方
+
+| | サーバーなし版 | フル構成（ログイン版） |
+| --- | --- | --- |
+| 開き方 | [公開ページ](https://cedarcraftworks.github.io/skin-match/)を開くだけ | `docker compose up --build` → http://localhost:3000（[ネット公開の手順](docs/deploy.md)） |
+| 記録の保存先 | その端末のブラウザ | PostgreSQL（ログインした本人だけ） |
+| 判定 | ブラウザの中の TypeScript | Python の判定サービス |
+| 向いている使い方 | 1台で手軽に。記録を外に出したくない | スマホとパソコンなど、どの端末からでも同じ記録 |
 
 ```bash
-# サーバーなし版（自分の記録はブラウザに保存。公開しているのと同じもの）
-cd web && npm install && npm run dev   # http://localhost:5173
+# フル構成（PostgreSQL・判定サービス・API・画面をまとめて起動）
+docker compose up --build                 # http://localhost:3000
 
-# 全体（PostgreSQL・判定サービス・API）
-docker compose up --build
-cd web && npm install && API_URL=http://localhost:8080 npm run dev:api   # http://localhost:5173
+# サーバーなし版（公開しているのと同じもの）
+cd web && npm install && npm run dev      # http://localhost:5173
 ```
+
+フル構成の画面は nginx が配り、`/api/` を Java の API へ中継します。画面と API が同じオリジンになるので、CORS の設定なしで動きます。Render への公開設定は [render.yaml](render.yaml) に、手順は [docs/deploy.md](docs/deploy.md) にまとめています。
 
 ## テスト
 
@@ -88,7 +96,8 @@ cd web && npm install && API_URL=http://localhost:8080 npm run dev:api   # http:
 | Python | `cd analyzer && pytest` | 共通ケース、API の入出力、不正な入力 |
 | Java | `cd api && mvn verify`（PostgreSQL が必要） | 登録・ログイン・ログアウト、他人のデータに触れられないこと、判定に本人の記録だけが渡ること |
 | TypeScript | `cd web && npm test && npm run typecheck` | 共通ケース、サンプルでの判定、端末への保存・バックアップの読み込み・保存失敗時の取り消し |
-| ブラウザ | `cd web && npm run build:demo && npm run e2e` | 本物のブラウザで、自分の記録が再読み込み後も残ること、サンプルと混ざらないことを確かめる |
+| ブラウザ（サーバーなし版） | `cd web && npm run build:demo && npm run e2e` | 本物のブラウザで、自分の記録が再読み込み後も残ること、サンプルと混ざらないことを確かめる |
+| ブラウザ（フル構成） | `docker compose up --build` の後、`cd web && FULL_URL=http://localhost:3000 node --test e2e/full.e2e.ts` | nginx → Java → Python → PostgreSQL を通して「新規登録 → 記録 → 判定 → ログアウトして入り直す」を操作する |
 
 すべて GitHub Actions で、変更のたびに自動で実行しています。
 

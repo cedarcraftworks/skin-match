@@ -54,3 +54,33 @@ jobs:
       - run: npm run build:demo
       - name: End-to-end test in a real browser (Playwright)
         run: npx playwright install --with-deps chromium && npm run e2e
+
+  full-stack:
+    name: フル構成（Docker で通し確認）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start every service (docker compose)
+        run: docker compose up -d --build --wait --wait-timeout 300 db analyzer
+      - name: Start the API and the web server
+        run: |
+          docker compose up -d --build api web
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000/api/health && exit 0
+            sleep 3
+          done
+          docker compose logs api web
+          exit 1
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: End-to-end test through nginx, Java, Python and PostgreSQL (Playwright)
+        working-directory: web
+        env:
+          FULL_URL: http://localhost:3000
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node --test e2e/full.e2e.ts
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs

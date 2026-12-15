@@ -1,0 +1,51 @@
+# フル構成（ログイン版）を Render に公開するための設定（手順は docs/deploy.md）。
+# 4つの部品を作る：判定サービス（Python）、API（Java）、画面（nginx）、PostgreSQL。
+# GitHub の CI が通った変更だけを自動で公開する（autoDeployTrigger: checksPass）。
+services:
+  - type: web
+    name: skin-match-analyzer
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: analyzer/Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+
+  - type: web
+    name: skin-match-api
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: api/Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_HOST
+        fromDatabase: { name: skin-match-db, property: host }
+      - key: DATABASE_PORT
+        fromDatabase: { name: skin-match-db, property: port }
+      - key: DATABASE_NAME
+        fromDatabase: { name: skin-match-db, property: database }
+      - key: DATABASE_USER
+        fromDatabase: { name: skin-match-db, property: user }
+      - key: DATABASE_PASSWORD
+        fromDatabase: { name: skin-match-db, property: password }
+      - key: ANALYZER_URL
+        sync: false # 判定サービスの公開 URL（例：https://skin-match-analyzer.onrender.com）
+
+  - type: web
+    name: skin-match-web
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: web/Dockerfile
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: API_UPSTREAM
+        sync: false # API の公開 URL（例：https://skin-match-api.onrender.com）
+
+databases:
+  - name: skin-match-db
+    plan: free
+    databaseName: skin_match
+    user: skin_match
