@@ -2,21 +2,31 @@ import { useState } from "react";
 import { type Api, CATEGORY_LABEL, type Category, type Product } from "../lib/api.ts";
 import type { Result } from "../lib/judge.ts";
 
+/** 端末に保存している記録のバックアップ（サーバーなし版だけ） */
+export interface Backup {
+  exportData(): string;
+  importData(json: string): number;
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function RecordsView({
   api,
   products,
   reload,
+  backup,
 }: {
   api: Api;
   products: Product[];
   reload: () => Promise<void>;
+  backup?: Backup;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function act(fn: () => Promise<unknown>) {
     setError(null);
+    setNotice(null);
     try {
       await fn();
       await reload();
@@ -43,7 +53,72 @@ export function RecordsView({
           ))}
         </ul>
       </section>
+      {backup && (
+        <BackupSection
+          backup={backup}
+          count={products.length}
+          onImport={(json) =>
+            act(async () => {
+              const n = backup.importData(json);
+              setNotice(`バックアップから ${n} 個の記録を読み込みました`);
+            })
+          }
+        />
+      )}
+      {notice && <p className="notice">{notice}</p>}
     </div>
+  );
+}
+
+function BackupSection({
+  backup,
+  count,
+  onImport,
+}: {
+  backup: Backup;
+  count: number;
+  onImport: (json: string) => Promise<void>;
+}) {
+  return (
+    <section className="card">
+      <h2>バックアップ</h2>
+      <p className="muted small">
+        記録はこの端末のブラウザにだけあります。ブラウザのデータを消したり、別の端末に移したりするときのために、ときどき書き出しておいてください。
+      </p>
+      <div className="examples">
+        <button
+          type="button"
+          className="ghost"
+          disabled={count === 0}
+          onClick={() => {
+            const blob = new Blob([backup.exportData()], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `skin-match-backup-${today()}.json`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}
+        >
+          書き出す
+        </button>
+        <label className="ghost file-button">
+          読み込む
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              if (count > 0 && !window.confirm("今の記録は、読み込んだバックアップの内容に置き換わります。よろしいですか？")) {
+                return;
+              }
+              await onImport(await file.text());
+            }}
+          />
+        </label>
+      </div>
+    </section>
   );
 }
 

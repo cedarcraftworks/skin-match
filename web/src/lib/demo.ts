@@ -1,9 +1,7 @@
-// デモ用：架空の利用者「さくら」さんの記録で、サーバーなしに動く。
+// サンプル：架空の利用者の記録。初めて開いた人や面接官が、記録なしで動きを試すために使う。
 // 商品名・ブランドはすべて架空。成分表示は一般的な化粧品によくある成分で作った例。
-// 追加や削除はページを再読み込みすると元に戻る。
-import type { Api, JudgeResponse, NewProduct, NewUsage, Product } from "./api.ts";
-import { normalize } from "./ingredients.ts";
-import { insights, judge, type Judgement, type UsageResult } from "./judge.ts";
+import type { NewUsage, Product } from "./api.ts";
+import { LocalApi } from "./local.ts";
 
 interface Seed {
   name: string;
@@ -77,78 +75,17 @@ export const DEMO_CANDIDATES = [
   },
 ];
 
-export class DemoApi implements Api {
-  readonly demo = true;
-  private products: Product[] = [];
-  private nextId = 1;
-  private nextUsageId = 1;
-
+/** サンプル：架空の利用者の記録で動く。保存はせず、再読み込みで元に戻る */
+export class DemoApi extends LocalApi {
   constructor() {
+    super({ demo: true });
     // 新しく登録した物ほど上に来るよう、古い順に作る
-    for (const s of [...SEEDS].reverse()) {
-      const p = this.make({ name: s.name, brand: s.brand, category: s.category, ingredientsText: s.text });
+    [...SEEDS].reverse().forEach((s, i) => {
+      const p = this.make(
+        { name: s.name, brand: s.brand, category: s.category, ingredientsText: s.text },
+        new Date(2026, 9, 2 + i).toISOString(),
+      );
       if (s.usage) this.pushUsage(p, s.usage);
-    }
-  }
-
-  private make(input: NewProduct): Product {
-    const ingredients = normalize(input.ingredientsText);
-    if (ingredients.length === 0) throw new Error("成分を読み取れませんでした");
-    const p: Product = {
-      id: this.nextId++,
-      name: input.name.trim(),
-      brand: input.brand?.trim() || undefined,
-      category: input.category,
-      ingredients,
-      usages: [],
-      createdAt: new Date(2026, 9, 1 + this.nextId).toISOString(),
-    };
-    this.products.unshift(p);
-    return p;
-  }
-
-  private pushUsage(p: Product, u: NewUsage): void {
-    if (u.endedOn && u.endedOn < u.startedOn) throw new Error("やめた日は使い始めた日より後にしてください");
-    p.usages = [{ id: this.nextUsageId++, ...u }, ...p.usages].sort((a, b) =>
-      b.startedOn.localeCompare(a.startedOn),
-    );
-    p.latestResult = p.usages.find((x) => x.result)?.result;
-  }
-
-  private records(): UsageResult[] {
-    return this.products.flatMap((p) => (p.latestResult ? [{ result: p.latestResult, ingredients: p.ingredients }] : []));
-  }
-
-  private clone<T>(x: T): T {
-    return structuredClone(x);
-  }
-
-  async listProducts(): Promise<Product[]> {
-    return this.clone(this.products);
-  }
-
-  async createProduct(input: NewProduct): Promise<Product> {
-    return this.clone(this.make(input));
-  }
-
-  async deleteProduct(id: number): Promise<void> {
-    this.products = this.products.filter((p) => p.id !== id);
-  }
-
-  async addUsage(productId: number, u: NewUsage): Promise<Product> {
-    const p = this.products.find((x) => x.id === productId);
-    if (!p) throw new Error("化粧品が見つかりません");
-    this.pushUsage(p, u);
-    return this.clone(p);
-  }
-
-  async judge(ingredientsText: string): Promise<JudgeResponse> {
-    const candidate = normalize(ingredientsText);
-    if (candidate.length === 0) throw new Error("成分を読み取れませんでした");
-    return { candidate, judgement: judge(candidate, this.records()) };
-  }
-
-  async insights(): Promise<Judgement> {
-    return insights(this.records());
+    });
   }
 }
